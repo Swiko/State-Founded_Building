@@ -1,0 +1,51 @@
+name: Run Macroeconomic Simulation
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: 'Scenario profile to run'
+        required: true
+        default: 'singapore_model'
+        type: choice
+        options:
+          - singapore_model
+          - industrial_overdrive
+
+jobs:
+  simulate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run automated simulation
+        run: |
+          SCENARIO="${{ github.event.inputs.scenario || 'singapore_model' }}"
+          echo "Executing scenario: $SCENARIO"
+          python run.py --mode automated --scenario "$SCENARIO"
+
+      - name: Upload simulation artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: simulation-dashboard-${{ github.run_number }}
+          path: |
+            outputs/dashboard.png
+            outputs/report.md
+          retention-days: 30

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Systemic CapEx Simulator — Public Capital Interdependency</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="intro-screen">
+    <div class="intro-backdrop"></div>
+    <div class="intro-panel">
+        <div class="intro-kicker">RESEARCH INSTRUMENT · PUBLIC CAPITAL ALLOCATION</div>
+        <h1>Model Briefing</h1>
+        <p class="intro-lead">
+            This simulation operationalises the <strong>interdependency and sequencing</strong> of state-funded capital expenditure
+            across human capital, industrial capacity, and logistics–utilities networks.
+            Allocation decisions over <strong>six budget cycles</strong> determine whether assets reinforce each other
+            or produce structural bottlenecks and white-elephant outcomes.
+        </p>
+
+        <div class="rules-grid">
+            <div class="rule-card">
+                <div class="rule-title">Structural balance indicators</div>
+                <p><strong>Human Capital</strong> — fiscal base multiplier, labour productivity, shock resilience.</p>
+                <p><strong>Industrial Capacity</strong> — primary output generator; requires network access for market conversion.</p>
+                <p><strong>Logistics & Utilities</strong> — value conversion mechanism; endogenous depreciation under overload; stress threshold ≥ 50%.</p>
+            </div>
+            <div class="rule-card">
+                <div class="rule-title">Fiscal mechanics</div>
+                <p>Industrial revenue is scaled by <strong>network throughput</strong> and <strong>skill supply</strong>.</p>
+                <p>Tax revenue is scaled by human capital. Asset stock incurs maintenance; overloaded networks raise operating costs and depreciate.</p>
+            </div>
+            <div class="rule-card">
+                <div class="rule-title">Balance & spatial allocation</div>
+                <p>Index gap above <strong>30 points</strong> triggers a structural bottleneck penalty across all systems.</p>
+                <p>Co-location of complementary assets raises returns; productive capacity next to housing generates negative externalities.</p>
+            </div>
+            <div class="rule-card">
+                <div class="rule-title">Terminal stress test</div>
+                <p>Cycle 6 applies an external shock. Logistics & Utilities below <strong>50%</strong> produces cascading failure in output and social systems.</p>
+            </div>
+        </div>
+
+        <div class="preset-block">
+            <div class="rule-title" style="margin-bottom:8px">Initial posture</div>
+            <div class="preset-row">
+                <button type="button" class="preset-btn active" data-preset="balanced" onclick="selectPreset('balanced')">Balanced programme</button>
+                <button type="button" class="preset-btn" data-preset="industrial" onclick="selectPreset('industrial')">Industrial priority</button>
+                <button type="button" class="preset-btn" data-preset="networks" onclick="selectPreset('networks')">Networks first</button>
+            </div>
+            <p class="preset-desc" id="preset-desc">Neutral baseline. Suitable for examining sequencing without inherited imbalance.</p>
+        </div>
+
+        <div class="intro-committees">
+            <span>Advisory functions:</span>
+            Human Development · Industry · Infrastructure · Treasury · Chief of Staff
+        </div>
+
+        <button class="btn-primary btn-start" onclick="startGame()">Initialise Model</button>
+    </div>
+</div>
+
+<div id="app" style="display:none">
+    <header class="topbar">
+        <div class="logo">
+            <span class="logo-icon">▣</span>
+            <div>
+                <div class="logo-title">STATE-FOUNDED BUILDING</div>
+                <div class="logo-sub">Interdependency &amp; Sequencing of Public Capital Expenditure</div>
+            </div>
+        </div>
+        <div class="top-stats">
+            <div class="stat-pill">
+                <div class="pill-label">BUDGET CYCLE</div>
+                <div class="pill-value" id="year-display">1 / 6</div>
+            </div>
+            <div class="stat-pill accent">
+                <div class="pill-label">CAPEX POOL</div>
+                <div class="pill-value" id="budget-display">$150M</div>
+            </div>
+            <div class="stat-pill">
+                <div class="pill-label">POPULATION BASE</div>
+                <div class="pill-value" id="pop-display">1.0M</div>
+            </div>
+            <div class="stat-pill">
+                <div class="pill-label">SUSTAINABILITY INDEX</div>
+                <div class="pill-value" id="score-display">36.0</div>
+            </div>
+        </div>
+        <button id="btn-end-year" class="btn-primary" onclick="endYear()">Advance Horizon →</button>
+    </header>
+
+    <div class="main">
+        <section class="map-section">
+            <div class="section-header">
+                <span>SPATIAL ALLOCATION MATRIX</span>
+                <span class="hint" id="map-hint">Select a capital asset to evaluate systemic impact</span>
+            </div>
+            <div class="city-grid" id="city-grid"></div>
+            <div class="map-footer">
+                <div class="map-legend">
+                    <span><i class="dot empty"></i> Unallocated</span>
+                    <span><i class="dot civic"></i> Social Capital</span>
+                    <span><i class="dot industry"></i> Productive Capacity</span>
+                    <span><i class="dot infra"></i> Core Networks</span>
+                </div>
+                <div class="built-counter">Assets placed: <strong id="built-count">0</strong></div>
+            </div>
+        </section>
+
+        <aside class="side-panel">
+            <div class="panel metrics-panel">
+                <div class="panel-title">Structural balance indicators</div>
+                <div class="metric">
+                    <div class="metric-top"><span>Human Capital</span><strong id="hc-val">36%</strong></div>
+                    <div class="bar"><div class="fill" id="hc-bar"></div></div>
+                    <div class="metric-note">Fiscal base multiplier · labour productivity · shock resilience</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-top"><span>Industrial Capacity</span><strong id="ic-val">36%</strong></div>
+                    <div class="bar"><div class="fill" id="ic-bar"></div></div>
+                    <div class="metric-note">Primary output generator · requires network access for market conversion</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-top"><span>Logistics &amp; Utilities</span><strong id="lu-val">36%</strong></div>
+                    <div class="bar"><div class="fill" id="lu-bar"></div></div>
+                    <div class="metric-note">Value conversion mechanism · endogenous depreciation · shock threshold ≥ 50%</div>
+                </div>
+                <div class="balance-hint" id="balance-hint">System Status: Optimal Interdependency Band. Output monetisation and fiscal returns are active.</div>
+            </div>
+
+            <div class="panel build-panel">
+                <div class="panel-title">Capital allocation options</div>
+                <div class="build-list" id="build-list"></div>
+            </div>
+
+            <div class="panel log-panel">
+                <div class="panel-title">Systemic diagnostics &amp; feedback log</div>
+                <div class="log" id="log"></div>
+            </div>
+        </aside>
+    </div>
+</div>
+
+<div class="detail-overlay" id="detail-overlay" style="display:none">
+    <div class="detail-card">
+        <button class="detail-close" onclick="closeDetail()">×</button>
+        <div class="dialogue-speakers" id="dialogue-speakers"></div>
+        <div class="dialogue-body">
+            <h2 id="detail-name">Asset</h2>
+            <div class="detail-class" id="detail-class"></div>
+            <div class="detail-cost" id="detail-cost">$0M</div>
+            <p class="detail-desc" id="detail-desc"></p>
+            <div class="detail-section">
+                <div class="detail-label">Direct structural effects</div>
+                <div class="detail-effects" id="detail-effects"></div>
+            </div>
+            <div class="detail-section">
+                <div class="detail-label">Systemic rationale</div>
+                <p class="detail-notes" id="detail-notes"></p>
+            </div>
+            <div class="detail-section">
+                <div class="detail-label">Risks &amp; spatial conditions</div>
+                <p class="detail-risks" id="detail-risks"></p>
+            </div>
+        </div>
+        <button class="btn-primary detail-select" id="detail-select-btn">Commit to allocation portfolio</button>
+    </div>
+</div>
+
+<div class="modal-overlay" id="modal" style="display:none">
+    <div class="modal">
+        <div class="modal-speakers" id="modal-speakers"></div>
+        <div class="modal-icon" id="modal-icon" style="display:none">▣</div>
+        <h2 id="modal-title">Title</h2>
+        <div id="modal-body"></div>
+        <button class="btn-primary" id="modal-btn" onclick="closeModal()">Continue</button>
+    </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
